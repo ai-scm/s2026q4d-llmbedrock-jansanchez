@@ -5,3 +5,8 @@ services:
       - "8501:8501"
     env_file:
       - .env
+    volumes:
+      - chat_data:/app/data
+
+volumes:
+  chat_data:

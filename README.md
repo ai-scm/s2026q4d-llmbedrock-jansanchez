@@ -33,7 +33,7 @@ Esto permite probar un flujo generativo de extremo a extremo con una arquitectur
 
 La version actual es un chatbot con contexto conversacional. **No implementa RAG documental**: no carga documentos, no genera embeddings, no consulta una base vectorial ni recupera fuentes externas. Aunque el tutor puede explicar que es RAG, la aplicacion no utiliza esa arquitectura para fundamentar sus respuestas.
 
-El historial se conserva en el estado de la sesion de Streamlit y se envia al modelo en cada consulta; no se almacena en una base de datos. El boton «Nueva conversacion» lo limpia. El proyecto tampoco implementa autenticacion de usuarios, una API REST independiente ni una suite de pruebas automatizadas.
+Las conversaciones y sus mensajes se guardan en SQLite, se pueden seleccionar desde la barra lateral y siguen disponibles tras reiniciar la aplicacion. El boton «Nueva conversacion» crea un chat nuevo sin borrar los anteriores. El proyecto no implementa autenticacion de usuarios: esta pensado para uso personal/local y todas las personas que accedan a la misma instancia pueden ver los chats guardados. Tampoco implementa una API REST independiente.
 
 Como el contenido lo genera un modelo, sus respuestas pueden ser incompletas o incorrectas. Para estudiar o tomar decisiones tecnicas, contrasta la informacion importante con la documentacion oficial de AWS.
 
@@ -57,7 +57,7 @@ Respuesta -> Streamlit -> estudiante
 
 Cuando el estudiante envia una pregunta:
 
-1. Streamlit la agrega al historial de la sesion y la presenta en pantalla.
+1. Streamlit la guarda en la conversacion seleccionada y la presenta en pantalla.
 2. La aplicacion carga la configuracion y prepara el cliente de Bedrock. El cliente se reutiliza entre reruns de Streamlit.
 3. El codigo combina las instrucciones del tutor con los mensajes del usuario y del asistente.
 4. boto3 envia la solicitud a Bedrock Runtime usando la API `Converse`.
@@ -70,10 +70,12 @@ La comunicacion con Bedrock se realiza desde el proceso Python de la aplicacion.
 ```text
 .
 ├── app/
-│   ├── main.py           # Interfaz Streamlit y estado del chat
+│   ├── main.py           # Interfaz Streamlit e historial de chats
+│   ├── chat_store.py     # Persistencia de conversaciones en SQLite
 │   ├── bedrock_client.py # Cliente boto3 y llamada Converse
 │   ├── config.py         # Variables de entorno y valores por defecto
 │   └── prompts.py        # Instrucciones del tutor (prompt de sistema)
+├── data/                 # Base SQLite local (generada al ejecutar)
 ├── documentacion_agente/
 │   └── 05_documentacion_conceptual.md
 ├── Dockerfile
@@ -167,6 +169,8 @@ docker compose down
 
 El mapeo actual de puertos en `docker-compose.yml` es `8501:8501`, que puede publicar el servicio en todas las interfaces de red del equipo. Para desarrollo, utiliza `localhost` y no compartas una URL externa; esta aplicacion no implementa autenticacion para usuarios.
 
+Docker Compose conserva la base de datos en el volumen `chat_data`, incluso si se recrea el contenedor. `docker compose down -v` elimina ese volumen y los chats guardados.
+
 ## Ejecutar localmente
 
 Desde la raiz del repositorio, crea y activa un entorno virtual e instala las dependencias:
@@ -245,10 +249,11 @@ Inicia Docker Compose o Streamlit local, escribe una pregunta y espera la respue
 
 ## Componentes principales
 
-- `app/main.py`: pagina Streamlit, historial temporal, boton para iniciar otra conversacion y presentacion de errores.
+- `app/main.py`: pagina Streamlit, seleccion y creacion de chats, y presentacion de errores.
+- `app/chat_store.py`: guarda conversaciones y mensajes en `data/chats.sqlite3`.
 - `app/config.py`: lectura de `.env` y variables del entorno. `MODEL_ID` es obligatorio; la region, el limite de tokens y la temperatura tienen valores por defecto.
 - `app/bedrock_client.py`: crea el cliente de Bedrock Runtime con boto3 y transforma el historial al formato de Converse.
 - `app/prompts.py`: define el rol, el alcance educativo, el idioma y las reglas de respuesta del tutor.
 - `documentacion_agente/05_documentacion_conceptual.md`: material conceptual sobre GenAI, LLM, RAG y Bedrock.
 
-Actualmente no hay una suite de pruebas automatizadas en el repositorio. La comprobacion del servidor, la prueba de credenciales IAM y la invocacion directa del modelo descritas arriba son verificaciones manuales distintas.
+La persistencia se verifica con pruebas automatizadas ejecutables mediante `python -m unittest discover -s tests`. La comprobacion del servidor, la prueba de credenciales IAM y la invocacion directa del modelo descritas arriba son verificaciones manuales distintas.
