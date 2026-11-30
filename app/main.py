@@ -6,7 +6,7 @@ from app.config import get_settings
 from app.prompts import SYSTEM_PROMPT
 
 st.set_page_config(page_title="Asistente Cloud Computing", page_icon="☁️")
-st.title("☁️ Asistente de Cloud Computing")
+st.title("Asistente de Cloud Computing")
 st.caption("Preparacion para AWS Cloud Practitioner")
 
 
