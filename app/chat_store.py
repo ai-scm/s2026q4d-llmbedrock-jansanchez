@@ -71,6 +71,10 @@ class ChatStore:
             )
         return chat_id
 
+    def delete_chat(self, chat_id: str) -> None:
+        with self._connect() as connection:
+            connection.execute("DELETE FROM chats WHERE id = ?", (chat_id,))
+
     def get_messages(self, chat_id: str) -> list[dict[str, str]]:
         with self._connect() as connection:
             rows = connection.execute(

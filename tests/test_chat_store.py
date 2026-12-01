@@ -37,6 +37,20 @@ class ChatStoreTests(unittest.TestCase):
 
         self.assertEqual(self.store.list_chats()[0]["title"], "Explícame RAG")
 
+    def test_delete_chat_also_deletes_its_messages(self) -> None:
+        chat_to_delete = self.store.create_chat()
+        remaining_chat = self.store.create_chat()
+        self.store.add_message(chat_to_delete, "user", "Borrar esta conversación")
+        self.store.add_message(remaining_chat, "user", "Conservar esta conversación")
+
+        self.store.delete_chat(chat_to_delete)
+
+        self.assertEqual(
+            [chat["id"] for chat in self.store.list_chats()],
+            [remaining_chat],
+        )
+        self.assertEqual(self.store.get_messages(chat_to_delete), [])
+
 
 if __name__ == "__main__":
     unittest.main()
